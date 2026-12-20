@@ -58,4 +58,90 @@ Instancia `odoo-bastion` (Amazon Linux 2023, t3.micro) en la subred `odoo-public
 
 ## Fase 3 · Capa de datos y primera instancia de Odoo
 
+
+### 3.1 · DB subnet group
+
+Grupo `odoo-db-subnet-group` en `odoo-vpc` con las dos subredes de datos: `odoo-data-a` (10.100.5.0/24, us-east-1a) y `odoo-data-b` (10.100.6.0/24, us-east-1b). Le dice a RDS en qué subredes puede colocar la base de datos; al tener una subred en cada AZ, RDS puede poner la instancia principal en una zona y la standby en la otra.
+
+![DB subnet group](evidencias/fase3/F3_01_db_subnet_group.png)
+
+### 3.2 · Amazon RDS for PostgreSQL (Multi-AZ)
+
+| Parámetro | Valor | Motivo |
+|---|---|---|
+| Identificador | odoo-db | Nombre del servidor en AWS. |
+| Motor | PostgreSQL | Base de datos que usa Odoo. |
+| Plantilla | Desarrollo y pruebas | Permite Multi-AZ sin las opciones caras de producción. |
+| Despliegue | Instancia Multi-AZ (2 instancias) | Principal en una AZ y standby síncrona en la otra, con failover automático. |
+| Clase | db.t3.micro | La más pequeña que permite el enunciado; con Multi-AZ se pagan dos instancias. |
+| Almacenamiento | 20 GiB gp3, sin autoescalado | Suficiente para Odoo y evita que el coste crezca sin control. |
+| Usuario maestro | odoo | El que usa Odoo para conectarse. |
+| Base de datos inicial | odoo | Debe existir y estar vacía antes de lanzar el script 01. |
+| Credenciales | Autoadministradas | La contraseña se escribe en el user-data; no se sube al repositorio. |
+| VPC / subnet group | odoo-vpc / odoo-db-subnet-group | Subredes de datos, sin salida a Internet. |
+| Acceso público | No | Sin IP pública: solo se llega desde dentro de la VPC. |
+| Grupo de seguridad | SG-Postgres | Solo acepta 5432 desde SG-EC2. |
+
+El endpoint de la base de datos está tapado en las capturas para no publicarlo.
+
+![RDS conectividad y seguridad](evidencias/fase3/F3_02_rds_conectividad.png)
+![RDS Multi-AZ](evidencias/fase3/F3_02b_rds_multiaz.png)
+
+### 3.3 · Amazon EFS
+
+Sistema de ficheros `odoo-efs` (tipo Regional) en `odoo-vpc`, con un punto de montaje en cada subred de aplicación, los dos con el grupo SG-EFS:
+
+| AZ | Subred | Grupo de seguridad |
+|---|---|---|
+| us-east-1a | odoo-app-a (10.100.3.0/24) | SG-EFS |
+| us-east-1b | odoo-app-b (10.100.4.0/24) | SG-EFS |
+
+Odoo guarda en EFS los adjuntos (filestore) y las sesiones. Así todas las instancias ven los mismos ficheros y no se pierden cuando el Auto Scaling Group elimina una instancia.
+
+![EFS puntos de montaje](evidencias/fase3/F3_03_efs_montajes.png)
+
+### 3.4 · Script de la primera instancia
+
+[`scripts/odoo_ec2_01_inicializar.sh`](scripts/odoo_ec2_01_inicializar.sh) es el user-data del repositorio de referencia. Solo se han cambiado las variables del principio; en el repositorio están con marcadores `<CAMBIAR-...>` y la versión con los datos reales se guarda fuera del repositorio.
+
+| Variable | Valor en el repositorio |
+|---|---|
+| DB_HOST | `<CAMBIAR-endpoint-RDS>` |
+| DB_PORT | 5432 |
+| DB_NAME | odoo |
+| DB_USER | odoo |
+| DB_PASSWORD | `<CAMBIAR-password-RDS>` |
+| EFS_DNS | `<CAMBIAR-DNS-EFS>` |
+| ODOO_VERSION | 19.0 |
+
+Qué hace el script, en orden: instala Docker, nfs-common y el cliente de PostgreSQL; monta EFS en `/mnt/odoo-efs` (y lo añade a `/etc/fstab`); comprueba que la base de datos `odoo` existe y está vacía; inicializa Odoo una sola vez (`-i base`); verifica que el módulo base quedó instalado; crea la marca `.odoo-init-ready` en EFS para que las siguientes instancias sepan que no deben inicializar; y arranca el contenedor `odoo19` publicando el puerto 80 → 8069.
+
+### 3.5 · Primera instancia y comprobación
+
+Instancia `odoo-app-1`: Ubuntu Server 24.04 LTS, t3.small, disco de 20 GiB, subred `odoo-app-a`, sin IP pública, grupo SG-EC2, par de claves `vockey` y el script 01 como user-data.
+
+Conexión por SSH saltando por el bastion, con la clave cargada en el agente (sin copiar el `.pem` al bastion):
+
+```
+eval $(ssh-agent -s)
+ssh-add labsuser.pem
+ssh -J ec2-user@<IP-publica-bastion> ubuntu@<IP-privada-odoo-app-1>
+```
+
+Comprobaciones dentro de la instancia:
+
+```
+sudo tail -n 20 /var/log/cloud-init-output.log
+sudo docker ps
+df -h | grep odoo-efs
+curl -I http://localhost/web/login
+```
+
+Resultado: el script terminó en unos 2 minutos sin errores, el contenedor `odoo19` está en estado Up, EFS está montado en `/mnt/odoo-efs` y Odoo responde `200 OK` en `/web/login`, la ruta que usará el health check del Target Group.
+
+![Final del log de cloud-init](evidencias/fase3/F3_04_cloud_init.png)
+![docker ps](evidencias/fase3/F3_05_docker_ps.png)
+![EFS montado](evidencias/fase3/F3_06_efs_montado.png)
+
+
 ## Fase 4 · Presentación, Auto Scaling y pruebas de alta disponibilidad
