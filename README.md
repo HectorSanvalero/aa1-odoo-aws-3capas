@@ -145,3 +145,103 @@ Resultado: el script terminó en unos 2 minutos sin errores, el contenedor `odoo
 
 
 ## Fase 4 · Presentación, Auto Scaling y pruebas de alta disponibilidad
+
+
+### 4.1 · Script de las instancias del Auto Scaling Group
+
+[`scripts/odoo_ec2_02_y_siguientes.sh`](scripts/odoo_ec2_02_y_siguientes.sh) es el user-data de todas las instancias del ASG. Usa exactamente las mismas variables que el script 01 (en el repositorio, con marcadores `<CAMBIAR-...>`). A diferencia del 01, no inicializa la base de datos: instala Docker y NFS, monta EFS, espera a encontrar la marca `.odoo-init-ready` que dejó la primera instancia y arranca el contenedor `odoo19` contra la base de datos ya creada. Si el ASG usara el script 01, cada instancia intentaría inicializar otra vez la base de datos y se detendría con error.
+
+El fichero `.gitattributes` fuerza finales de línea LF en los `.sh`, porque Ubuntu no ejecuta bien scripts con CRLF de Windows.
+
+### 4.2 · Launch Template
+
+Plantilla `odoo-lt`: Ubuntu Server 24.04 LTS, t3.small, par de claves `vockey`, grupo SG-EC2, disco de 20 GiB gp3 y el script 02 como user-data. La subred no se fija en la plantilla: la elige el ASG para repartir las instancias entre las dos AZ. Las instancias no tienen IP pública porque las subredes de aplicación no la asignan.
+
+![Launch Template](evidencias/fase4/F4_01_launch_template.png)
+
+### 4.3 · Target Group
+
+Grupo `odoo-tg`: tipo instancia, HTTP 80, en `odoo-vpc`. Health check del README del repositorio de referencia:
+
+| Parámetro | Valor |
+|---|---|
+| Protocolo | HTTP |
+| Puerto | Puerto de tráfico |
+| Ruta | /web/login |
+| Códigos de éxito | 200-399 |
+
+No se registró ninguna instancia a mano: las del ASG se registran solas.
+
+![Target Group con las dos instancias healthy](evidencias/fase4/F4_02_tg_healthy.png)
+
+### 4.4 · Application Load Balancer
+
+Balanceador `odoo-alb`: expuesto a Internet, IPv4, en las subredes públicas `odoo-public-a` y `odoo-public-b`, con el grupo SG-ALB y un listener HTTP:80 que reenvía a `odoo-tg`. Es la única entrada a la aplicación.
+
+![ALB y listener](evidencias/fase4/F4_03_alb_listener.png)
+
+### 4.5 · Auto Scaling Group
+
+| Parámetro | Valor | Motivo |
+|---|---|---|
+| Nombre | odoo-asg | |
+| Plantilla | odoo-lt (versión por defecto) | Receta de cada instancia. |
+| Subredes | odoo-app-a y odoo-app-b | Privadas, una por AZ. |
+| Distribución | Equilibrada entre AZ | Si cae una AZ, la otra sigue atendiendo. |
+| Balanceador | odoo-tg | Cada instancia nueva se registra sola en el Target Group. |
+| Comprobaciones de salud | EC2 + ELB | Sustituye también las instancias encendidas en las que Odoo no responde. |
+| Periodo de gracia | 600 s | Cada instancia tarda varios minutos en instalar Docker, descargar Odoo y arrancar; sin margen, el ASG la daría por enferma y la sustituiría en bucle. |
+| Capacidad | mínima 2, deseada 2, máxima 4 | Siempre una instancia por AZ; el máximo limita el coste. |
+| Escalado | Seguimiento de objetivo, CPU media al 50 % (warmup 600 s) | Añade instancias cuando sube la carga y las quita cuando baja. |
+
+![Política de escalado](evidencias/fase4/F4_04_asg_politica.png)
+![Historial de actividad del ASG](evidencias/fase4/F4_04b_asg_actividad.png)
+
+### 4.6 · Primera instancia: terminada
+
+Cuando las dos instancias del ASG estuvieron healthy, terminé `odoo-app-1`. Ya había cumplido su función (inicializar la base de datos y dejar la marca en EFS) y fuera del ASG no tiene autorreparación ni escalado: si fallara, nadie la sustituiría. Además costaría una instancia más. No se pierde nada, porque los datos que creó están en RDS (tablas) y en EFS (filestore y marca de inicialización), no en su disco.
+
+### 4.7 · Acceso a Odoo por el ALB
+
+Odoo se abre en `http://<DNS-del-ALB>`. Entré con admin/admin y cambié inmediatamente la contraseña del administrador (la nueva se guarda fuera del repositorio).
+
+![Odoo por el DNS del ALB](evidencias/fase4/F4_05_odoo_alb.png)
+
+## Pruebas de alta disponibilidad
+
+### Prueba 1 · Persistencia
+
+Instalé Facturación, creé una factura para "Cliente Demo" y le adjunté `factura_demo.jpg`. Al recargar varias veces, el ALB reparte las peticiones entre las dos instancias y aun así la sesión sigue abierta y el adjunto se ve: los datos de la factura están en RDS y el fichero y las sesiones en EFS, compartidos por todas las instancias.
+
+![Factura con adjunto](evidencias/fase4/F4_06_prueba1_persistencia.png)
+
+### Prueba 2 · Autorreparación
+
+Terminé a mano la instancia del ASG de us-east-1b (16:23). Odoo siguió respondiendo con la instancia de us-east-1a. El ASG detectó la baja por el health check de EC2, lanzó una sustituta en la misma AZ (us-east-1b) para mantener el reparto y, a los pocos minutos, volvió a haber dos instancias healthy.
+
+![Actividad: sustitución](evidencias/fase4/F4_07_prueba2_actividad.png)
+![Target Group tras la sustitución](evidencias/fase4/F4_07b_prueba2_tg.png)
+
+### Prueba 3 · Escalado
+
+Subí la capacidad deseada de 2 a 3 (16:49). La nueva instancia se creó en us-east-1a (quedaron 2 en us-east-1a y 1 en us-east-1b) y pasó a healthy en unos 6 minutos. A las 16:55, sin intervención, la alarma `AlarmLow` de la política de CPU al 50 % bajó la capacidad deseada a 2 porque las instancias estaban casi sin carga. El ASG eligió terminar una de us-east-1a, la AZ con más instancias, para volver a 1 + 1, esperando antes al vaciado de conexiones del ALB (connection draining) para no cortar peticiones en curso.
+
+![Target Group con 3 instancias](evidencias/fase4/F4_08_prueba3_escalado_tg.png)
+![Actividad: subida y bajada](evidencias/fase4/F4_08b_prueba3_actividad.png)
+
+### Prueba 4 · Failover de la base de datos
+
+La instancia principal de RDS estaba en us-east-1b. A las 17:11 la reinicié con "Reboot with failover". Al recargar durante el cambio, Odoo perdió la sesión y redirigió a su selector de bases de datos (`/web/database/selector`); al volver a entrar, todo funcionaba. Según los eventos de RDS, el failover empezó y terminó a las 17:11 (menos de 1 minuto). Después, la principal pasó a us-east-1a (la antigua standby) y Odoo volvió a funcionar con todos los datos, incluida la factura de la prueba 1, porque la réplica Multi-AZ es síncrona.
+
+![Odoo redirige al selector de bases de datos durante el failover](evidencias/fase4/F4_09_prueba4_durante.png)
+![Eventos de RDS](evidencias/fase4/F4_09b_prueba4_eventos.png)
+![Odoo después del failover](evidencias/fase4/F4_09c_prueba4_despues.png)
+
+### Prueba 5 · Aislamiento
+
+Ninguna instancia de Odoo tiene IP pública (solo el bastion) y RDS tiene "Accesible públicamente: No" (captura F3_02). Desde el bastion, que está dentro de la VPC, una petición directa a una instancia Odoo da timeout: SG-EC2 solo acepta el puerto 80 desde SG-ALB y descarta el resto sin responder. La única forma de llegar a Odoo es a través del ALB.
+
+![Instancias sin IP pública](evidencias/fase4/F4_10_prueba5_sin_ip_publica.png)
+![Acceso directo bloqueado](evidencias/fase4/F4_10b_prueba5_sin_alb.png)
+
+
