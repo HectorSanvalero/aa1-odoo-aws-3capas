@@ -3,6 +3,95 @@
 
 ## Fase 1 · Análisis, diseño y documentación
 
+Repositorio: https://github.com/HectorSanvalero/aa1-odoo-aws-3capas
+
+Despliegue de Odoo 19 en AWS (región us-east-1, AWS Academy Learner Lab) con una arquitectura de 3 capas en alta disponibilidad: balanceador de carga público, instancias de aplicación en subredes privadas gestionadas por un Auto Scaling Group, base de datos RDS PostgreSQL Multi-AZ y sistema de ficheros compartido EFS.
+
+
+### 1.1 · Arquitectura de 3 capas
+
+Una arquitectura de 3 capas separa la aplicación en tres niveles, cada uno en su propia red y con su propio cortafuegos:
+
+| Capa | Qué contiene en este proyecto | Subredes |
+|---|---|---|
+| Presentación | Application Load Balancer (y el bastion para administrar) | Públicas (10.100.1.0/24 y 10.100.2.0/24) |
+| Aplicación | Instancias EC2 con Odoo en Docker, gestionadas por un Auto Scaling Group | Privadas de aplicación (10.100.3.0/24 y 10.100.4.0/24) |
+| Datos | RDS PostgreSQL Multi-AZ (y EFS para los ficheros) | Privadas de datos (10.100.5.0/24 y 10.100.6.0/24) |
+
+Cada capa solo habla con la siguiente: Internet → ALB → Odoo → base de datos.
+
+**Frente a un monolito** (un único servidor con la aplicación y la base de datos):
+- Ventajas: si una instancia de Odoo falla, las demás siguen atendiendo; se puede escalar añadiendo instancias; la base de datos no está expuesta a Internet; las dos AZ protegen ante la caída de un centro de datos.
+- Inconvenientes: más piezas que configurar y mantener, más coste (NAT Gateway, ALB, RDS Multi-AZ) y más difícil de depurar.
+
+**Frente a 2 capas** (servidor de aplicación con IP pública + base de datos separada):
+- Ventajas: las instancias de Odoo ya no tienen IP pública, solo se llega a ellas por el ALB; el ALB reparte la carga y quita de la rotación las instancias que fallan; se pueden añadir o quitar instancias sin que el usuario lo note.
+- Inconvenientes: hace falta un NAT Gateway para que las instancias privadas salgan a Internet (coste fijo) y un bastion para administrarlas por SSH.
+
+### 1.2 · Elementos de la arquitectura
+
+| Elemento | Función |
+|---|---|
+| VPC (odoo-vpc, 10.100.0.0/16) | Red privada aislada dentro de AWS donde vive todo el proyecto. |
+| Subredes | Trozos de la VPC, cada uno en una AZ. Públicas (salen por el IGW), privadas de aplicación (salen por el NAT) y privadas de datos (sin salida). |
+| Internet Gateway (odoo-igw) | Puerta entre la VPC e Internet, en los dos sentidos. Lo usan las subredes públicas. |
+| NAT Gateway (odoo-nat) | Deja a las instancias privadas iniciar conexiones hacia Internet (instalar paquetes, descargar Odoo) sin que nadie pueda entrar desde fuera. |
+| Bastion (odoo-bastion) | Única máquina accesible por SSH desde mi IP. Sirve de salto para entrar a las instancias privadas. |
+| Application Load Balancer (odoo-alb) | Única entrada de los usuarios. Recibe HTTP en las subredes públicas y reparte las peticiones entre las instancias sanas. |
+| Target Group (odoo-tg) | Lista de instancias a las que el ALB envía tráfico. Comprueba su salud pidiendo /web/login. |
+| Launch Template (odoo-lt) | Plantilla de cada instancia de Odoo: AMI Ubuntu 24.04, tipo, grupo de seguridad y script de arranque. |
+| Auto Scaling Group (odoo-asg) | Mantiene entre 2 y 4 instancias repartidas en las dos AZ, sustituye las que fallan y escala según la CPU. |
+| EC2 con Docker | Cada instancia ejecuta Odoo 19 en un contenedor Docker (imagen oficial odoo:19.0). |
+| EFS (odoo-efs) | Sistema de ficheros de red compartido por todas las instancias: guarda adjuntos (filestore) y sesiones. |
+| RDS PostgreSQL Multi-AZ (odoo-db) | Base de datos gestionada. Principal en una AZ y standby síncrona en la otra; si falla la principal, RDS promociona la standby. |
+| Grupos de seguridad | Cortafuegos con estado de cada recurso, encadenados para que cada capa solo acepte tráfico de la anterior. |
+
+### 1.3 · Por qué Odoo necesita EFS y RDS
+
+Las instancias del Auto Scaling Group son desechables: el ASG las crea y las elimina solo (al escalar, al sustituir una que falla). Cuando elimina una instancia, se borra su disco y todo lo que había dentro del contenedor.
+
+- Si la base de datos estuviera en el contenedor o en el disco de la instancia, al eliminarla se perderían todos los datos, y además cada instancia tendría su propia base de datos distinta.
+- Si los adjuntos y las sesiones se guardaran en el disco local, un usuario atendido por otra instancia no vería sus ficheros o tendría que volver a iniciar sesión.
+
+Por eso los datos salen de las instancias: las tablas van a RDS (compartida, con copia en otra AZ) y los ficheros y sesiones a EFS (compartido por todas). Así cualquier instancia puede atender cualquier petición y se puede eliminar sin perder nada. Las pruebas 1 (persistencia) y 2 (autorreparación) de la Fase 4 lo demuestran.
+
+### 1.4 · Diagrama de arquitectura
+
+Diagrama propio hecho en draw.io con los nombres reales de los recursos. El fichero editable está en `diagrama/arquitectura-odoo-3capas.drawio`.
+
+![Diagrama de arquitectura](diagrama/arquitectura-odoo-3capas.png)
+
+Recorrido de una petición: usuario → odoo-igw → odoo-alb (subredes públicas) → instancia EC2 de odoo-asg (subredes privadas de aplicación, puerto 80 → contenedor Odoo 8069) → odoo-db (PostgreSQL 5432) y odoo-efs (NFS 2049).
+
+Recorrido de administración: mi PC → odoo-bastion (SSH 22, solo desde mi IP) → instancia privada (SSH 22, solo desde SG-Bastion). Las instancias privadas salen a Internet (descargar Docker y la imagen de Odoo) por odoo-nat.
+
+### 1.5 · Plan de direccionamiento y grupos de seguridad
+
+El plan de direccionamiento (VPC 10.100.0.0/16 y 6 subredes /24, dos por capa y una en cada AZ) está en la sección 2.1 y la tabla de grupos de seguridad con su justificación en la sección 2.2.
+
+Criterio del direccionamiento: un /24 por subred (251 IP utilizables) sobra para este proyecto y deja libre casi todo el /16 para crecer; el tercer octeto indica la capa (1-2 públicas, 3-4 aplicación, 5-6 datos) y la letra final la AZ (a = us-east-1a, b = us-east-1b).
+
+### 1.6 · Coste estimado (AWS Pricing Calculator)
+
+Estimación mensual en us-east-1 con la configuración desplegada:
+
+| Servicio | Configuración | Coste mensual |
+|---|---|---|
+| EC2 (Odoo) | 2 × t3.small, 24 h/día, EBS gp3 20 GB | 33,57 USD |
+| EC2 (bastion) | 1 × t3.micro, EBS gp3 8 GB | 7,50 USD |
+| RDS PostgreSQL | db.t3.micro Multi-AZ (principal + standby), 20 GB gp3, sin proxy | 30,88 USD |
+| Elastic Load Balancing | 1 Application Load Balancer, 5 GB/mes | 16,47 USD |
+| NAT Gateway | 1 NAT Gateway, 5 GB/mes | 33,08 USD |
+| EFS | Standard (Regional), 1 GB | 0,30 USD |
+| **Total** | | **121,80 USD/mes** |
+
+Estimación completa: https://calculator.aws/#/estimate?id=fe5654d86ff5a9f88b60a171612c8cda9db6c3b0
+
+![Pricing Calculator](evidencias/fase1/F1_01_pricing_calculator.png)
+
+Los costes fijos más altos son los que no dependen del uso: NAT Gateway, ALB y RDS Multi-AZ (que paga dos instancias). Es el precio de la alta disponibilidad frente a una arquitectura de 1 o 2 capas.
+
+
 ## Fase 2 · Capa de red y seguridad
 
 **Entorno de trabajo**

@@ -1,0 +1,167 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="AA1 Odoo 3 capas" id="0">
+    <mxGraphModel dx="1294" dy="821" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="930" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=#000000;fillColor=none;strokeColor=#232F3E;dashed=1;" value="Región us-east-1 (Norte de Virginia) · AWS Academy Learner Lab" vertex="1">
+          <mxGeometry height="840" width="1060" x="20" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=light-dark(#000000,#CC99FF);fillColor=none;strokeColor=#8C4FFF;strokeWidth=2;" value="VPC odoo-vpc · 10.100.0.0/16" vertex="1">
+          <mxGeometry height="690" width="1020" x="40" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=light-dark(#000000,#3399FF);fillColor=none;strokeColor=#147EBA;dashed=1;" value="AZ A · us-east-1a" vertex="1">
+          <mxGeometry height="640" width="470" x="60" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=light-dark(#000000,#66B2FF);fillColor=none;strokeColor=#147EBA;dashed=1;" value="AZ B · us-east-1b" vertex="1">
+          <mxGeometry height="640" width="470" x="570" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=#000000;fillColor=#E9F3E6;strokeColor=#7AA116;fontStyle=0;fontSize=10;" value="odoo-public-a · 10.100.1.0/24 · rt-public" vertex="1">
+          <mxGeometry height="150" width="440" x="75" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=#000000;fillColor=#E9F3E6;strokeColor=#7AA116;fontStyle=0;fontSize=10;" value="odoo-public-b · 10.100.2.0/24 · rt-public" vertex="1">
+          <mxGeometry height="150" width="440" x="585" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=#000000;fillColor=#E6F2F8;strokeColor=#147EBA;fontStyle=0;fontSize=10;" value="odoo-app-a · 10.100.3.0/24 · rt-app (0.0.0.0/0 → NAT)" vertex="1">
+          <mxGeometry height="200" width="440" x="75" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=#000000;fillColor=#E6F2F8;strokeColor=#147EBA;fontStyle=0;fontSize=10;" value="odoo-app-b · 10.100.4.0/24 · rt-app (0.0.0.0/0 → NAT)" vertex="1">
+          <mxGeometry height="200" width="440" x="585" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=#000000;fillColor=#F5E9F7;strokeColor=#C925D1;fontStyle=0;fontSize=10;" value="odoo-data-a · 10.100.5.0/24 · rt-data (solo local)" vertex="1">
+          <mxGeometry height="160" width="440" x="75" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=#000000;fillColor=#F5E9F7;strokeColor=#C925D1;fontStyle=0;fontSize=10;" value="odoo-data-b · 10.100.6.0/24 · rt-data (solo local)" vertex="1">
+          <mxGeometry height="160" width="440" x="585" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#232F3E;fontColor=#000000;" value="Usuarios (Internet)" vertex="1">
+          <mxGeometry height="40" width="160" x="470" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#8C4FFF;fontColor=#ffffff;strokeColor=none;fontSize=10;" value="odoo-igw&lt;br&gt;Internet Gateway" vertex="1">
+          <mxGeometry height="36" width="120" x="490" y="97" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#8C4FFF;fontColor=#ffffff;strokeColor=none;" value="odoo-nat&lt;br&gt;NAT Gateway + EIP" vertex="1">
+          <mxGeometry height="50" width="130" x="95" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ED7100;fontColor=#ffffff;strokeColor=none;fontSize=10;" value="odoo-bastion&lt;br&gt;EC2 t3.micro · SG-Bastion" vertex="1">
+          <mxGeometry height="45" width="130" x="95" y="275" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#8C4FFF;fontColor=#ffffff;strokeColor=none;" value="odoo-alb · Application Load Balancer (internet-facing)&lt;br&gt;Listener HTTP:80 → odoo-tg · SG-ALB" vertex="1">
+          <mxGeometry height="60" width="340" x="380" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=none;strokeColor=#ED7100;dashed=1;dashPattern=8 4;" value="" vertex="1">
+          <mxGeometry height="160" width="910" x="95" y="395" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#ED7100;fontSize=10;fontColor=#000000;" value="odoo-asg (2-2-4, CPU 50 %) · odoo-lt · odoo-tg (/web/login)" vertex="1">
+          <mxGeometry height="30" width="315" x="410" y="535" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ED7100;fontColor=#ffffff;strokeColor=none;" value="EC2 Ubuntu 24.04 t3.small&lt;br&gt;Docker · odoo:19.0&lt;br&gt;SG-EC2" vertex="1">
+          <mxGeometry height="70" width="170" x="130" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ED7100;fontColor=#ffffff;strokeColor=none;" value="EC2 Ubuntu 24.04 t3.small&lt;br&gt;Docker · odoo:19.0&lt;br&gt;SG-EC2" vertex="1">
+          <mxGeometry height="70" width="170" x="640" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#7AA116;fontColor=#ffffff;strokeColor=none;fontSize=10;" value="EFS mount target&lt;br&gt;SG-EFS" vertex="1">
+          <mxGeometry height="40" width="130" x="365" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#7AA116;fontColor=#ffffff;strokeColor=none;fontSize=10;" value="EFS mount target&lt;br&gt;SG-EFS" vertex="1">
+          <mxGeometry height="45" width="120" x="880" y="432.5" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#C925D1;fontColor=#ffffff;strokeColor=none;" value="odoo-db · RDS PostgreSQL&lt;br&gt;db.t3.micro · SG-Postgres&lt;br&gt;Principal / standby" vertex="1">
+          <mxGeometry height="70" width="230" x="110" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#C925D1;fontColor=#ffffff;strokeColor=none;" value="odoo-db · RDS PostgreSQL&lt;br&gt;db.t3.micro · SG-Postgres&lt;br&gt;Standby / principal" vertex="1">
+          <mxGeometry height="70" width="230" x="640" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="c26" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#7AA116;fontColor=#ffffff;strokeColor=none;" value="odoo-efs · Amazon EFS (Regional)&lt;br&gt;filestore + sesiones de Odoo" vertex="1">
+          <mxGeometry height="50" width="240" x="430" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="c27" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#999999;align=left;spacingLeft=6;fontSize=10;fontColor=#000000;" value="Grupos de seguridad encadenados:&lt;br&gt;SG-ALB: 80 desde 0.0.0.0/0&lt;br&gt;SG-EC2: 80 desde SG-ALB · 22 desde SG-Bastion&lt;br&gt;SG-EFS: 2049 desde SG-EC2&lt;br&gt;SG-Postgres: 5432 desde SG-EC2&lt;br&gt;SG-Bastion: 22 desde mi IP" vertex="1">
+          <mxGeometry height="95" width="360" x="40" y="815" as="geometry" />
+        </mxCell>
+        <mxCell id="c28" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#999999;align=left;spacingLeft=6;fontSize=10;fontColor=#000000;" value="Leyenda:&lt;br&gt;— continua: tráfico de la aplicación&lt;br&gt;- - discontinua: administración (SSH) / salida a Internet (NAT)&lt;br&gt;Las EC2 usan el endpoint de RDS, que apunta siempre a la principal.&lt;br&gt;Multi-AZ: réplica síncrona; en failover la standby pasa a principal." vertex="1">
+          <mxGeometry height="95" width="360" x="700" y="815" as="geometry" />
+        </mxCell>
+        <mxCell id="c29" edge="1" parent="1" source="c13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;" target="c14" value="HTTP 80">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c30" edge="1" parent="1" source="c14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;" target="c17" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c31" edge="1" parent="1" source="c17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;exitX=0.25;exitY=1;entryX=0.76;entryY=0;" target="c20" value="HTTP 80">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="350" />
+              <mxPoint x="260" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c32" edge="1" parent="1" source="c17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;exitX=0.75;exitY=1;entryX=0.5;entryY=0;" target="c21" value="HTTP 80">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="635" y="350" />
+              <mxPoint x="725" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c33" edge="1" parent="1" source="c20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;exitX=0.5;exitY=1;entryX=0.456;entryY=0;" target="c24" value="5432">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c34" edge="1" parent="1" source="c21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;exitX=0.5;exitY=1;entryX=0.37;entryY=0;" target="c25" value="5432">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c35" edge="1" parent="1" source="c24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;dashed=1;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="c25" value="réplica síncrona">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c36" edge="1" parent="1" source="c20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;exitX=0.998;exitY=0.458;entryX=-0.002;entryY=0.542;exitDx=0;exitDy=0;exitPerimeter=0;entryDx=0;entryDy=0;entryPerimeter=0;" target="c22" value="NFS 2049">
+          <mxGeometry relative="1" x="-0.0531" y="12" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c37" edge="1" parent="1" source="c21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;exitX=1;exitY=0.5;entryX=0;entryY=0.513;entryDx=0;entryDy=0;entryPerimeter=0;" target="c23" value="NFS 2049">
+          <mxGeometry relative="1" x="-0.1501" y="15" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c38" edge="1" parent="1" source="c22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;exitX=0.347;exitY=0.989;entryX=0.083;entryY=0;exitDx=0;exitDy=0;exitPerimeter=0;" target="c26" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410.1" y="795" />
+              <mxPoint x="449.9" y="795" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c39" edge="1" parent="1" source="c23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;exitX=0.329;exitY=0.993;entryX=0.917;entryY=0;exitDx=0;exitDy=0;exitPerimeter=0;" target="c26" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="919.5" y="795" />
+              <mxPoint x="650.1" y="795" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c40" edge="1" parent="1" source="c16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;dashed=1;strokeColor=#ED7100;exitX=0.5;exitY=1;entryX=0.176;entryY=0;" target="c20" value="SSH 22 (salto -J)">
+          <mxGeometry relative="1" x="-0.2008" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c41" edge="1" parent="1" source="c20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;dashed=1;strokeColor=#8C4FFF;exitX=0;exitY=0.3;entryX=0;entryY=0.5;" target="c15" value="salida a Internet">
+          <mxGeometry relative="1" x="0.1406" y="-15" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="85" y="441" />
+              <mxPoint x="85" y="240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c42" edge="1" parent="1" source="c15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#ffffff;fontColor=#000000;strokeColor=#333333;dashed=1;strokeColor=#8C4FFF;exitX=0.5;exitY=0;entryX=0;entryY=0.5;" target="c14" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="160" y="115" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
